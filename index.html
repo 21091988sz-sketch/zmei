@@ -1,0 +1,1310 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Будни мастера КИП Ильи</title>
+<style>
+  * { box-sizing: border-box; }
+  html,body {
+    margin:0; padding:0; width:100%; height:100%;
+    background: radial-gradient(ellipse at center, #2b3140 0%, #14161c 100%);
+    overflow:hidden;
+    font-family: 'Comic Sans MS', 'Segoe UI', Tahoma, sans-serif;
+    user-select:none;
+  }
+  #wrap {
+    position:relative; width:100vw; height:100vh;
+    display:flex; align-items:center; justify-content:center;
+  }
+  #game {
+    background:#444;
+    width:min(98vw, 177.78vh);
+    height:min(98vh, 177.08vw);
+    aspect-ratio: 16/9;
+    border:5px solid #1a1a1a;
+    border-radius:14px;
+    box-shadow:0 0 0 4px #ffb400, 0 10px 40px rgba(0,0,0,.6);
+    image-rendering: optimizeQuality;
+    cursor:crosshair;
+  }
+  #hud {
+    position:absolute; top:14px; left:50%; transform:translateX(-50%);
+    width:min(96vw, 1220px);
+    display:flex; align-items:center; gap:16px;
+    background:rgba(20,22,28,.78);
+    border:2px solid #ffb400; border-radius:14px;
+    padding:8px 16px; color:#fff; pointer-events:none;
+    box-shadow:0 4px 16px rgba(0,0,0,.5);
+  }
+  #clock {
+    font-size:26px; font-weight:bold; color:#ffd166;
+    text-shadow:1px 1px 0 #000; min-width:92px; text-align:center;
+    background:#111; border-radius:8px; padding:4px 10px; border:2px solid #555;
+  }
+  .gauges { flex:1; display:flex; gap:14px; }
+  .gauge { flex:1; display:flex; flex-direction:column; gap:2px; }
+  .gauge span { font-size:12px; color:#cfd6e4; text-shadow:1px 1px 0 #000; }
+  .bar { width:100%; height:16px; background:#1c1f28; border:2px solid #000;
+    border-radius:8px; overflow:hidden; position:relative; }
+  .fill { height:100%; width:5%; transition:width .25s linear; border-radius:6px; }
+  .fill.gas { background:linear-gradient(90deg,#7CFC00,#ffeb3b,#ff5252); }
+  .fill.flood { background:linear-gradient(90deg,#4fc3f7,#2979ff,#1565c0); }
+  .fill.nerve { background:linear-gradient(90deg,#b2ff59,#ffca28,#ff1744); }
+  #hint {
+    position:absolute; bottom:12px; left:50%; transform:translateX(-50%);
+    background:rgba(20,22,28,.78); color:#e9edf5; padding:6px 14px;
+    border-radius:10px; border:2px solid #555; font-size:14px;
+    pointer-events:none; text-align:center;
+  }
+  #bigmsg {
+    position:absolute; top:40%; left:50%; transform:translate(-50%,-50%) scale(1);
+    font-size:46px; font-weight:bold; color:#ff5252; text-shadow:2px 2px 0 #000,-2px -2px 0 #000;
+    pointer-events:none; opacity:0; transition:opacity .2s, transform .2s;
+    text-align:center; width:90%;
+  }
+  #bigmsg.show { opacity:1; transform:translate(-50%,-50%) scale(1.08); }
+  #endScreen {
+    position:absolute; inset:0; background:rgba(5,6,10,.88);
+    display:flex; align-items:center; justify-content:center; z-index:20;
+  }
+  #endScreen.hidden { display:none; }
+  .card {
+    background:linear-gradient(160deg,#2a2e3a,#15171d);
+    border:4px solid #ffb400; border-radius:18px; padding:28px 34px;
+    max-width:560px; color:#fff; text-align:center;
+    box-shadow:0 10px 50px rgba(0,0,0,.7);
+  }
+  .card h1 { color:#ffd166; margin-top:0; }
+  #summary { text-align:left; font-size:15px; line-height:1.55; margin:14px 0; }
+  #summary b { color:#ffd166; }
+  #rank { font-size:20px; color:#7CFC00; font-weight:bold; margin:10px 0; }
+  #restartBtn, #startBtn {
+    background:#ffb400; border:none; border-radius:10px; padding:10px 22px;
+    font-size:17px; font-weight:bold; cursor:pointer; color:#1a1a1a;
+    box-shadow:0 4px 0 #a97400;
+  }
+  #restartBtn:active, #startBtn:active { transform:translateY(2px); box-shadow:0 2px 0 #a97400; }
+  #startScreen {
+    position:absolute; inset:0; background:rgba(5,6,10,.9);
+    display:flex; align-items:center; justify-content:center; z-index:21;
+  }
+  #startScreen.hidden { display:none; }
+
+  /* ===== Мобильное сенсорное управление ===== */
+  #touchControls {
+    position:absolute; inset:0; pointer-events:none; display:none; z-index:15;
+  }
+  #touchControls.active { display:block; }
+  .tbtn {
+    position:absolute; pointer-events:auto;
+    display:flex; align-items:center; justify-content:center;
+    width:58px; height:58px; border-radius:50%;
+    background:rgba(255,255,255,0.14); border:2px solid rgba(255,255,255,0.5);
+    color:#fff; font-size:22px; font-weight:bold; user-select:none;
+    -webkit-user-select:none; touch-action:none;
+  }
+  .tbtn:active, .tbtn.pressed { background:rgba(255,180,0,0.55); border-color:#ffb400; }
+  #dpad { position:absolute; left:14px; bottom:14px; width:190px; height:190px; pointer-events:none; }
+  #dpadUp    { left:66px; top:0; }
+  #dpadDown  { left:66px; top:132px; }
+  #dpadLeft  { left:0; top:66px; }
+  #dpadRight { left:132px; top:66px; }
+  #actionControls { position:absolute; right:14px; bottom:14px; width:160px; height:140px; pointer-events:none; }
+  #btnRepair { right:0; bottom:70px; width:70px; height:70px; font-size:26px; background:rgba(76,175,80,0.25); }
+  #btnShout  { right:70px; bottom:0; width:70px; height:70px; font-size:22px; background:rgba(255,82,82,0.25); }
+  @media (max-width: 900px), (max-height: 520px) {
+    #hint { display:none; }
+    #hud { top:6px; padding:5px 10px; gap:8px; width:97vw; }
+    #clock { font-size:18px; padding:3px 6px; min-width:68px; }
+    .gauge span { font-size:9px; }
+    .bar { height:11px; }
+  }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="game" width="1280" height="720"></canvas>
+  <div id="hud">
+    <div id="clock">08:00</div>
+    <div class="gauges">
+      <div class="gauge"><span>☣ Загазованность</span><div class="bar"><div id="gasBar" class="fill gas"></div></div></div>
+      <div class="gauge"><span>💧 Затопление КНС</span><div class="bar"><div id="floodBar" class="fill flood"></div></div></div>
+      <div class="gauge"><span>😤 Нервы Ильи</span><div class="bar"><div id="nerveBar" class="fill nerve"></div></div></div>
+    </div>
+  </div>
+  <div id="hint">WASD / стрелки — бег&nbsp;&nbsp;·&nbsp;&nbsp;Пробел (держать) — ремонт/калибровка&nbsp;&nbsp;·&nbsp;&nbsp;E — гаркнуть на бригаду / отобрать бутылку</div>
+  <div id="bigmsg"></div>
+
+  <div id="touchControls">
+    <div id="dpad">
+      <div class="tbtn" id="dpadUp">▲</div>
+      <div class="tbtn" id="dpadDown">▼</div>
+      <div class="tbtn" id="dpadLeft">◀</div>
+      <div class="tbtn" id="dpadRight">▶</div>
+    </div>
+    <div id="actionControls">
+      <div class="tbtn" id="btnRepair">🔧</div>
+      <div class="tbtn" id="btnShout">📣</div>
+    </div>
+  </div>
+
+  <div id="startScreen">
+    <div class="card">
+      <h1>Будни мастера КИП Ильи</h1>
+      <div id="summary" style="text-align:center">
+        Бригада Водоканала снова в деле!<br><br>
+        <b>Илья</b> — мастер КИП. Чини «Хоббита», поплавки, манометры и шкаф автоматики.<br>
+        <b>Ваня</b> лезет куда не просят — гаркни на него клавишей <b>E</b>.<br>
+        <b>Игорь</b> периодически прикладывается к бутылке — отбери её клавишей <b>E</b> и напои чаем,
+        на 15 секунд он включит «Старую школу» и сам всё починит!<br><br>
+        Смена: 08:00 – 20:00. Не дай загазованности, потопу и нервам дойти до предела.
+      </div>
+      <button id="startBtn">Начать смену</button>
+    </div>
+  </div>
+
+  <div id="endScreen" class="hidden">
+    <div class="card">
+      <h1>Смена окончена!</h1>
+      <div id="rank"></div>
+      <div id="summaryEnd"></div>
+      <button id="restartBtn">Новая смена</button>
+    </div>
+  </div>
+</div>
+<script>
+'use strict';
+/* ===================== УТИЛИТЫ ===================== */
+function rand(a,b){ return a + Math.random()*(b-a); }
+function randi(a,b){ return Math.floor(rand(a,b+1)); }
+function clamp(v,a,b){ return Math.max(a, Math.min(b, v)); }
+function dist(x1,y1,x2,y2){ return Math.hypot(x1-x2, y1-y2); }
+function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+function lerp(a,b,t){ return a+(b-a)*t; }
+
+const WORLD_W = 1280, WORLD_H = 720;
+const SHIFT_SECONDS = 260;        // сколько реальных секунд длится смена
+const SHIFT_START_MIN = 8*60;     // 08:00 в минутах
+const SHIFT_END_MIN   = 20*60;    // 20:00 в минутах
+
+/* ===================== ЗВУК (Web Audio API) ===================== */
+const Sound = (function(){
+  let ctx = null;
+  function ensure(){
+    if (!ctx) {
+      try { ctx = new (window.AudioContext||window.webkitAudioContext)(); }
+      catch(e){ ctx = null; }
+    }
+    if (ctx && ctx.state === 'suspended') ctx.resume();
+    return ctx;
+  }
+  function tone(freq, dur, type, vol, when, freqEnd){
+    const c = ensure(); if(!c) return;
+    const t0 = c.currentTime + (when||0);
+    const osc = c.createOscillator();
+    const gain = c.createGain();
+    osc.type = type||'sine';
+    osc.frequency.setValueAtTime(freq, t0);
+    if (freqEnd!=null) osc.frequency.linearRampToValueAtTime(freqEnd, t0+dur);
+    gain.gain.setValueAtTime(0.0001, t0);
+    gain.gain.linearRampToValueAtTime(vol!=null?vol:0.18, t0+0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0+dur);
+    osc.connect(gain); gain.connect(c.destination);
+    osc.start(t0); osc.stop(t0+dur+0.02);
+  }
+  return {
+    beep(){ tone(1800, 0.09, 'square', 0.12); tone(2200,0.09,'square',0.10,0.1); },
+    hobbitAlarm(){
+      // пронзительный писк "Хоббита"
+      tone(2600, 0.12, 'square', 0.14);
+      tone(1900, 0.12, 'square', 0.12, 0.13);
+    },
+    siren(){
+      const c = ensure(); if(!c) return;
+      for(let i=0;i<4;i++){
+        tone(700, 0.22, 'sawtooth', 0.12, i*0.22, 1100);
+        tone(1100, 0.22, 'sawtooth', 0.12, i*0.22+0.22, 700);
+      }
+    },
+    plop(){
+      tone(420, 0.28, 'sine', 0.16, 0, 120);
+    },
+    snore(){
+      tone(90, 0.35, 'sawtooth', 0.09, 0, 60);
+      tone(70, 0.3, 'sawtooth', 0.07, 0.3, 50);
+    },
+    click(){
+      tone(600,0.06,'triangle',0.1);
+    },
+    scold(){
+      tone(300,0.12,'square',0.14);
+      tone(220,0.14,'square',0.14,0.1);
+    },
+    chime(){
+      tone(880,0.14,'sine',0.14);
+      tone(1320,0.18,'sine',0.12,0.12);
+    },
+    fizz(){
+      tone(500,0.2,'sawtooth',0.1,0,250);
+    },
+    fail(){
+      tone(220,0.5,'sawtooth',0.15,0,80);
+    },
+    win(){
+      tone(523,0.14,'sine',0.14);
+      tone(659,0.14,'sine',0.14,0.14);
+      tone(784,0.2,'sine',0.14,0.28);
+    }
+  };
+})();
+
+/* ===================== РЕПЛИКИ ===================== */
+const PHRASES = {
+  hobbitAlarm: ["Хоббит опять орёт!", "Превышение CH4/H2S!", "Ошибка сенсора, мать его!", "Газ пошёл, твою дивизию!"],
+  hobbitFixed: ["Откалибровал, выдохнуть можно", "Хоббит, не пугай людей!"],
+  igorDrunk: ["Игорь, отойди от сенсора, перегаром фонит!", "Опять дядя Игорь нанюхался...", "Старый, ты труба или человек?"],
+  igorAsleep: ["Храп на весь машзал...", "Игорь прилёг на пять минуток"],
+  igorSober: ["Чайку, Семёныч, чайку!", "Отставить горючее!"],
+  igorOldSchool: ["Старая школа, молодёжь!", "Вот как чинили в СССР!"],
+  vanyaSabotage: ["Опять Ваня что-то крутит!", "Ваня полез в шкаф!", "Ну вот, опять накрутил..."],
+  ilyaScold: ["Ваня, руки от датчика!", "Там 4-20 мА, не лезь!", "А ну отойди от манометра!", "Куда полез, горе ты моё!"],
+  vanyaExcuse: ["Да я только ноль подправил...", "Прости, Илья Петрович!", "Я как лучше хотел!"],
+  vanyaCrow: ["Кыш, ворона, не мешай!", "О, грач прилетел, здоров, братец!", "Ты чей, пернатый?"],
+  ilyaScoldCrow: ["Ваня, кыш птицу и за работу!", "Это грач, а не датчик давления!"],
+  vanyaFlower: ["Ой, ромашка какая...", "Нюхаю, настроение поднимаю", "Красота-то какая у нас в КНС!"],
+  ilyaScoldFlower: ["Ваня, цветочки потом, работать надо!", "Нюхать будешь на пенсии!"],
+  vanyaSlogan: ["Слава Водоканалу!", "Работаем за Водоканал!", "Своих не бросаем!", "Водоканал — сила!", "Чистая вода — чистая совесть!", "Для людей стараемся!"],
+  wellStuck: ["Поплавок залип!", "Лягушка в жиру утонула!", "КНС сейчас зальёт!"],
+  pipeBroke: ["Манометр зашкалило!", "Импульсную трубку забило!", "Датчик давления врёт!"],
+  cabinetFail: ["Шкаф связь потерял!", "ПЛК молчит как партизан!", "Клеммы отошли!"],
+  repairDone: ["Готово, порядок!", "Как часы теперь!", "Красота, работает!"],
+};
+function say(ent, key){
+  const arr = PHRASES[key]; if(!arr) return;
+  ent.bubble = { text: pick(arr), ttl: 2.4 };
+}
+
+/* ===================== ИГРОВОЕ СОСТОЯНИЕ ===================== */
+const G = {
+  started:false, ended:false,
+  elapsed:0,
+  gas:8, flood:6, nerve:5,
+  stats:{ hobbitFixes:0, bottlesTaken:0, scoldsVanya:0, teaServed:0, floods:0, maxGas:8, maxFlood:6, maxNerve:5, repairsTotal:0 },
+  keys:{},
+  bigMsg:{ text:'', ttl:0 }
+};
+
+/* ===================== ОБОРУДОВАНИЕ ===================== */
+// типы: hobbit, well, manometer, sensor, cabinet
+const equipment = [
+  { id:'hobbit',   type:'hobbit',   x:150, y:150, r:46, status:'ok', progress:0, nextBreak:rand(6,10), bubble:null },
+  { id:'well',     type:'well',     x:1100,y:560, r:56, status:'ok', progress:0, nextBreak:rand(8,13), bubble:null },
+  { id:'manometer',type:'manometer',x:560, y:470, r:40, status:'ok', progress:0, nextBreak:rand(7,12), bubble:null },
+  { id:'sensor',   type:'sensor',  x:800, y:470, r:40, status:'ok', progress:0, nextBreak:rand(10,15), bubble:null },
+  { id:'cabinet',  type:'cabinet', x:1100,y:170, r:44, status:'ok', progress:0, nextBreak:rand(9,14), bubble:null },
+];
+function eq(id){ return equipment.find(e=>e.id===id); }
+
+/* ===================== ПЕРСОНАЖИ ===================== */
+const player = {
+  x:420, y:360, w:34, h:34, dir:1, speed:168,
+  animT:0, moving:false,
+  repairing:false, repairTarget:null,
+  eCD:0, bubble:null
+};
+
+const vanya = {
+  x:650, y:260, w:30, h:30, dir:1, speed:98,
+  animT:0, state:'wander', stateT:rand(2,4),
+  target:null, bubble:null, sloganT: rand(2,4)
+};
+
+// грач, периодически прилетающий отвлекать Ваню
+const crow = { active:false, x:0, y:0, t:0, fleeing:false };
+const SPOT_FLOWERS = { x: 980, y: 600 }; // клумба у КНС, куда тянет понюхать Ваню
+
+const igor = {
+  x:300, y:560, w:32, h:34, dir:-1, speed:70,
+  animT:0, state:'wander', stateT:rand(4,7),
+  hasBottle:true, drunk:0 /*0..1*/, zigzagT:0, asleepAt:null,
+  oldSchoolT:0, target:null, bubble:null
+};
+
+const bubbles = []; // {x,y,text,ttl} летящие вверх и исчезающие — используем ent.bubble напрямую при рендере
+
+const SPOT_NAPKIN = { x:960, y:260 };   // куда убегает напуганный Ваня протирать стёкла
+const SPOT_STASH   = { x:120, y:600 };  // "заначка" Игоря
+
+/* ===================== ВВОД ===================== */
+window.addEventListener('keydown', e=>{
+  const code = e.code;
+  if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(code)) e.preventDefault();
+  G.keys[code] = true;
+  if (G.started && !G.ended && code === 'KeyE') doContextAction();
+});
+window.addEventListener('keyup', e=>{ G.keys[e.code] = false; });
+
+function keyDown(...codes){ return codes.some(c=>G.keys[c]); }
+
+/* ===================== СЕНСОРНОЕ УПРАВЛЕНИЕ (мобильные) ===================== */
+const isTouchDevice = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+function setupTouchButton(el, codes, onPressExtra){
+  const press = (ev)=>{ ev.preventDefault(); codes.forEach(c=>G.keys[c]=true); el.classList.add('pressed'); if (onPressExtra) onPressExtra(); };
+  const release = (ev)=>{ if(ev) ev.preventDefault(); codes.forEach(c=>G.keys[c]=false); el.classList.remove('pressed'); };
+  el.addEventListener('touchstart', press, {passive:false});
+  el.addEventListener('touchend', release, {passive:false});
+  el.addEventListener('touchcancel', release, {passive:false});
+  el.addEventListener('pointerdown', press);
+  el.addEventListener('pointerup', release);
+  el.addEventListener('pointerleave', release);
+}
+function initTouchControls(){
+  const panel = document.getElementById('touchControls');
+  if (!isTouchDevice) return;
+  panel.classList.add('active');
+  setupTouchButton(document.getElementById('dpadUp'),    ['KeyW','ArrowUp']);
+  setupTouchButton(document.getElementById('dpadDown'),  ['KeyS','ArrowDown']);
+  setupTouchButton(document.getElementById('dpadLeft'),  ['KeyA','ArrowLeft']);
+  setupTouchButton(document.getElementById('dpadRight'), ['KeyD','ArrowRight']);
+  setupTouchButton(document.getElementById('btnRepair'), ['Space']);
+  setupTouchButton(document.getElementById('btnShout'),  ['KeyE'], ()=>{ if (G.started && !G.ended) doContextAction(); });
+}
+
+function showBigMsg(text){ G.bigMsg.text = text; G.bigMsg.ttl = 1.8; }
+
+/* ===================== КОНТЕКСТНОЕ ДЕЙСТВИЕ (E) ===================== */
+function doContextAction(){
+  Sound.click();
+  // Игорь пьян/спит рядом — отобрать бутылку и напоить чаем
+  if (dist(player.x,player.y, igor.x,igor.y) < 70 && (igor.state==='drunk_walk' || igor.state==='breathing' || igor.state==='asleep' || igor.hasBottle===false && igor.drunk>0.3)) {
+    if (igor.drunk > 0.05 || igor.state==='asleep' || igor.state==='breathing' || igor.state==='drunk_walk') {
+      igor.drunk = 0; igor.hasBottle = false;
+      igor.state = 'oldschool'; igor.oldSchoolT = 15; igor.target=null; igor.asleepAt=null;
+      G.stats.bottlesTaken++; G.stats.teaServed++;
+      G.nerve = clamp(G.nerve - 8, 0, 100);
+      say(igor, 'igorOldSchool');
+      showBigMsg('Чай для Игоря! ☕ Старая школа врубилась!');
+      Sound.chime();
+      return;
+    }
+  }
+  // Ваня балуется с датчиком / отвлёкся на грача / нюхает цветы рядом — гаркнуть
+  if (dist(player.x,player.y, vanya.x,vanya.y) < 70 &&
+      (vanya.state==='sabotage' || vanya.state==='with_crow' || vanya.state==='flowers')) {
+    const was = vanya.state;
+    vanya.state = 'working'; vanya.stateT = rand(2.5,4); vanya.target = null;
+    G.stats.scoldsVanya++;
+    G.nerve = clamp(G.nerve - 4, 0, 100);
+    if (was === 'with_crow'){
+      say(player, 'ilyaScoldCrow');
+      setTimeout(()=>{ if(vanya.state==='working') say(vanya,'vanyaSlogan'); }, 350);
+      crow.active = false; crow.fleeing = false;
+    } else if (was === 'flowers'){
+      say(player, 'ilyaScoldFlower');
+      setTimeout(()=>{ if(vanya.state==='working') say(vanya,'vanyaSlogan'); }, 350);
+    } else {
+      say(player, 'ilyaScold');
+      setTimeout(()=>{ if(vanya.state==='working') say(vanya,'vanyaExcuse'); }, 350);
+    }
+    Sound.scold();
+    return;
+  }
+}
+
+/* ===================== ГРАНИЦЫ КАРТЫ ===================== */
+const FIELD = { x0:40, x1:1240, y0:110, y1:680 };
+
+function moveToward(ent, tx, ty, speed, dt){
+  const dx = tx-ent.x, dy = ty-ent.y;
+  const d = Math.hypot(dx,dy);
+  if (d < 4) return true;
+  const vx = dx/d*speed, vy = dy/d*speed;
+  ent.x = clamp(ent.x + vx*dt, FIELD.x0, FIELD.x1);
+  ent.y = clamp(ent.y + vy*dt, FIELD.y0, FIELD.y1);
+  ent.dir = dx >= 0 ? 1 : -1;
+  return false;
+}
+
+function wanderStep(ent, dt, speed){
+  if (!ent.target || dist(ent.x,ent.y, ent.target.x, ent.target.y) < 6){
+    ent.target = { x: rand(FIELD.x0+20, FIELD.x1-20), y: rand(FIELD.y0+20, FIELD.y1-20) };
+  }
+  moveToward(ent, ent.target.x, ent.target.y, speed, dt);
+}
+
+/* ===================== ОБОРУДОВАНИЕ: ЛОГИКА ===================== */
+const REPAIR_RATE = { hobbit:0.55, well:0.5, manometer:0.75, sensor:0.75, cabinet:0.6 };
+const BREAK_PHRASE = { hobbit:'hobbitAlarm', well:'wellStuck', manometer:'pipeBroke', sensor:'pipeBroke', cabinet:'cabinetFail' };
+
+function triggerBreak(e, forced){
+  if (e.status === 'broken') return;
+  e.status = 'broken';
+  e.progress = 0;
+  e.alarmTimer = 0;
+  say(e, BREAK_PHRASE[e.type]);
+  if (e.type === 'hobbit'){ Sound.hobbitAlarm(); if(forced) showBigMsg('ИГОРЬ ДЫШИТ НА "ХОББИТ"! АВАРИЯ!'); }
+  else if (e.type === 'well'){ Sound.plop(); }
+  else { Sound.beep(); }
+  G.nerve = clamp(G.nerve + rand(4,8), 0, 100);
+}
+
+function updateEquipment(dt){
+  for (const e of equipment){
+    if (e.bubble){ e.bubble.ttl -= dt; if (e.bubble.ttl<=0) e.bubble=null; }
+    if (e.status === 'ok'){
+      e.nextBreak -= dt;
+      if (e.nextBreak <= 0) triggerBreak(e,false);
+    } else if (e.status === 'broken'){
+      e.alarmTimer -= dt;
+      if (e.alarmTimer <= 0){
+        e.alarmTimer = e.type==='hobbit' ? 1.3 : 2.6;
+        if (e.type === 'hobbit') Sound.siren();
+        else if (e.type === 'well') Sound.plop();
+        else Sound.beep();
+      }
+      // влияние на шкалы, пока сломано
+      if (e.type === 'hobbit') G.gas = clamp(G.gas + 10*dt, 0, 100);
+      if (e.type === 'well') G.flood = clamp(G.flood + 7*dt, 0, 100);
+      if (e.type === 'manometer' || e.type === 'sensor' || e.type === 'cabinet') G.nerve = clamp(G.nerve + 2.2*dt, 0, 100);
+    }
+  }
+}
+
+function finishRepair(e, byIgor){
+  e.status = 'ok';
+  e.progress = 0;
+  e.nextBreak = rand(8,15);
+  G.stats.repairsTotal++;
+  if (e.type === 'hobbit') G.stats.hobbitFixes++;
+  say(e, 'repairDone');
+  Sound.win();
+  G.nerve = clamp(G.nerve - (byIgor?2:4), 0, 100);
+  if (e.type === 'hobbit') G.gas = clamp(G.gas - 18, 0, 100);
+  if (e.type === 'well') G.flood = clamp(G.flood - 16, 0, 100);
+}
+
+/* ===================== ИГРОК: ОБНОВЛЕНИЕ ===================== */
+function updatePlayer(dt){
+  let vx=0, vy=0;
+  if (keyDown('KeyW','ArrowUp')) vy -= 1;
+  if (keyDown('KeyS','ArrowDown')) vy += 1;
+  if (keyDown('KeyA','ArrowLeft')) vx -= 1;
+  if (keyDown('KeyD','ArrowRight')) vx += 1;
+  const moving = (vx!==0||vy!==0);
+  player.moving = moving;
+  if (moving){
+    const len = Math.hypot(vx,vy)||1;
+    player.x = clamp(player.x + vx/len*player.speed*dt, FIELD.x0, FIELD.x1);
+    player.y = clamp(player.y + vy/len*player.speed*dt, FIELD.y0, FIELD.y1);
+    if (vx !== 0) player.dir = vx>0?1:-1;
+    player.animT += dt;
+  } else {
+    player.animT = 0;
+  }
+
+  // поиск ближайшей сломанной техники в радиусе
+  let nearest = null, nd = 70;
+  for (const e of equipment){
+    if (e.status === 'broken'){
+      const d = dist(player.x,player.y,e.x,e.y);
+      if (d < nd){ nd = d; nearest = e; }
+    }
+  }
+  player.repairTarget = nearest;
+  const holdingSpace = keyDown('Space');
+  if (nearest && holdingSpace){
+    player.repairing = true;
+    nearest.progress = clamp(nearest.progress + REPAIR_RATE[nearest.type]*dt, 0, 1);
+    if (nearest.progress >= 1) finishRepair(nearest, false);
+  } else {
+    player.repairing = false;
+  }
+
+  if (player.bubble){ player.bubble.ttl -= dt; if (player.bubble.ttl<=0) player.bubble=null; }
+}
+
+/* ===================== ГРАЧ ===================== */
+function updateCrow(dt){
+  if (crow.active){
+    crow.t += dt;
+    if (!crow.fleeing){
+      // кружит рядом с Ваней
+      crow.x = vanya.x + Math.cos(crow.t*1.6)*34;
+      crow.y = vanya.y - 46 + Math.sin(crow.t*1.6)*10;
+    } else {
+      // улетает вверх-вбок
+      crow.x += 90*dt;
+      crow.y -= 70*dt;
+      if (crow.y < -40) crow.active = false;
+    }
+  } else if (vanya.state === 'wander' && Math.random() < 0.0022){
+    crow.active = true; crow.fleeing = false; crow.t = 0;
+    crow.x = vanya.x+34; crow.y = vanya.y-46;
+    vanya.state = 'with_crow'; vanya.stateT = rand(3,5); vanya.target = null;
+    say(vanya, 'vanyaCrow');
+  }
+}
+
+/* ===================== ВАНЯ: ЛОГИКА ===================== */
+const VANYA_TARGETS = ['manometer','sensor','cabinet'];
+function updateVanya(dt){
+  vanya.animT += dt;
+  if (vanya.bubble){ vanya.bubble.ttl -= dt; if (vanya.bubble.ttl<=0) vanya.bubble=null; }
+
+  switch(vanya.state){
+    case 'wander':
+      vanya.stateT -= dt;
+      wanderStep(vanya, dt, vanya.speed);
+      if (vanya.stateT <= 0){
+        const roll = Math.random();
+        if (roll < 0.22){
+          vanya.state = 'flowers'; vanya.stateT = rand(2.5,4); vanya.target=null;
+          say(vanya, 'vanyaFlower');
+        } else {
+          const id = pick(VANYA_TARGETS);
+          const e = eq(id);
+          if (e && e.status === 'ok'){
+            vanya.state = 'approach'; vanya.target = e;
+          } else {
+            vanya.stateT = rand(2,4);
+          }
+        }
+      }
+      break;
+    case 'approach': {
+      const e = vanya.target;
+      if (!e || e.status !== 'ok'){ vanya.state='wander'; vanya.stateT=rand(2,4); break; }
+      const arrived = moveToward(vanya, e.x+30, e.y, vanya.speed, dt);
+      if (arrived){
+        vanya.state = 'sabotage'; vanya.stateT = rand(2.2, 3.4);
+        say(vanya, 'vanyaSabotage');
+      }
+      break;
+    }
+    case 'sabotage': {
+      vanya.stateT -= dt;
+      if (vanya.stateT <= 0){
+        const e = vanya.target;
+        if (e && e.status === 'ok') triggerBreak(e, false);
+        vanya.state = 'wander'; vanya.stateT = rand(3,6); vanya.target=null;
+      }
+      break;
+    }
+    case 'flowers': {
+      vanya.stateT -= dt;
+      moveToward(vanya, SPOT_FLOWERS.x, SPOT_FLOWERS.y, vanya.speed*0.6, dt);
+      if (vanya.stateT <= 0){
+        vanya.state = 'wander'; vanya.stateT = rand(3,5);
+      }
+      break;
+    }
+    case 'with_crow': {
+      vanya.stateT -= dt;
+      if (vanya.stateT <= 0){
+        crow.fleeing = true;
+        vanya.state = 'wander'; vanya.stateT = rand(3,5);
+      }
+      break;
+    }
+    case 'working': {
+      // честно работает и кричит лозунги за Водоканал, идёт к напуганной протирке стёкол
+      vanya.stateT -= dt;
+      vanya.sloganT -= dt;
+      moveToward(vanya, SPOT_NAPKIN.x, SPOT_NAPKIN.y, vanya.speed*1.2, dt);
+      if (vanya.sloganT <= 0){
+        say(vanya, 'vanyaSlogan');
+        vanya.sloganT = rand(2.5,4.5);
+      }
+      if (vanya.stateT <= 0){
+        vanya.state = 'wander'; vanya.stateT = rand(3,5);
+      }
+      break;
+    }
+  }
+}
+
+/* ===================== ИГОРЬ: ЛОГИКА ===================== */
+function updateIgor(dt){
+  igor.animT += dt;
+  if (igor.bubble){ igor.bubble.ttl -= dt; if (igor.bubble.ttl<=0) igor.bubble=null; }
+
+  if (igor.state === 'oldschool'){
+    igor.oldSchoolT -= dt;
+    // старая школа: сам чинит ближайшую поломку быстро
+    let target = igor.target;
+    if (!target || target.status !== 'broken'){
+      target = equipment.filter(e=>e.status==='broken').sort((a,b)=>dist(igor.x,igor.y,a.x,a.y)-dist(igor.x,igor.y,b.x,b.y))[0] || null;
+      igor.target = target;
+    }
+    if (target){
+      const arrived = moveToward(igor, target.x, target.y+22, igor.speed*2.1, dt);
+      if (arrived){
+        target.progress = clamp(target.progress + 1.6*dt, 0, 1);
+        if (target.progress >= 1) finishRepair(target, true);
+      }
+    } else {
+      wanderStep(igor, dt, igor.speed*1.6);
+    }
+    if (igor.oldSchoolT <= 0){
+      igor.state = 'wander'; igor.stateT = rand(5,8); igor.target=null; igor.hasBottle = true;
+    }
+    return;
+  }
+
+  switch(igor.state){
+    case 'wander':
+      igor.stateT -= dt;
+      wanderStep(igor, dt, igor.speed);
+      if (igor.stateT <= 0 && igor.hasBottle){
+        igor.state = 'to_stash'; igor.stateT = rand(3,5);
+      } else if (igor.stateT <= 0){
+        igor.stateT = rand(4,7);
+      }
+      break;
+    case 'to_stash': {
+      const arrived = moveToward(igor, SPOT_STASH.x, SPOT_STASH.y, igor.speed, dt);
+      if (arrived){
+        igor.state = 'drunk_walk'; igor.stateT = rand(5,9); igor.drunk = 1; igor.zigzagT = 0;
+        say(igor, 'igorDrunk');
+        Sound.fizz();
+      }
+      break;
+    }
+    case 'drunk_walk': {
+      igor.stateT -= dt;
+      igor.zigzagT += dt*5;
+      if (!igor.target || dist(igor.x,igor.y,igor.target.x,igor.target.y) < 8){
+        igor.target = { x: rand(FIELD.x0+20, FIELD.x1-20), y: rand(FIELD.y0+20, FIELD.y1-20) };
+      }
+      const dx = igor.target.x - igor.x, dy = igor.target.y - igor.y;
+      const d = Math.hypot(dx,dy)||1;
+      const wob = Math.sin(igor.zigzagT) * 1.4;
+      const nx = dx/d, ny = dy/d;
+      const px = -ny, py = nx; // перпендикуляр для шатания
+      igor.x = clamp(igor.x + (nx + px*wob*0.6) * igor.speed*0.75*dt, FIELD.x0, FIELD.x1);
+      igor.y = clamp(igor.y + (ny + py*wob*0.6) * igor.speed*0.75*dt, FIELD.y0, FIELD.y1);
+      igor.dir = dx>=0?1:-1;
+      // шанс подойти дышать на Хоббит
+      const hobbit = eq('hobbit');
+      if (dist(igor.x,igor.y,hobbit.x,hobbit.y) < 90 && Math.random() < 0.02){
+        igor.state = 'breathing'; igor.stateT = rand(2,3);
+        say(hobbit, 'igorDrunk');
+      }
+      if (igor.stateT <= 0){
+        igor.state = 'asleep'; igor.stateT = rand(6,10); igor.asleepAt = {x:igor.x,y:igor.y};
+        say(igor, 'igorAsleep'); Sound.snore();
+      }
+      break;
+    }
+    case 'breathing': {
+      igor.stateT -= dt;
+      const hobbit = eq('hobbit');
+      moveToward(igor, hobbit.x, hobbit.y+28, igor.speed*0.4, dt);
+      if (hobbit.status === 'ok' && Math.random()<0.05) triggerBreak(hobbit, true);
+      if (igor.stateT <= 0){
+        igor.state = 'drunk_walk'; igor.stateT = rand(4,7);
+      }
+      break;
+    }
+    case 'asleep': {
+      igor.stateT -= dt;
+      if (Math.floor(igor.stateT*2)%4===0 && Math.random()<0.02) Sound.snore();
+      if (igor.stateT <= 0){
+        igor.state = 'drunk_walk'; igor.stateT = rand(4,7); igor.drunk = Math.max(0.3, igor.drunk-0.3);
+      }
+      break;
+    }
+  }
+}
+
+/* ===================== ГЛОБАЛЬНОЕ ОБНОВЛЕНИЕ ===================== */
+function updateGlobal(dt){
+  G.elapsed += dt;
+  // лёгкий естественный спад шкал, если всё в порядке
+  const anyGasSrc = eq('hobbit').status === 'broken';
+  const anyFloodSrc = eq('well').status === 'broken';
+  if (!anyGasSrc) G.gas = clamp(G.gas - 3*dt, 0, 100);
+  if (!anyFloodSrc) G.flood = clamp(G.flood - 2.4*dt, 0, 100);
+  G.nerve = clamp(G.nerve - 1.6*dt, 0, 100);
+
+  G.stats.maxGas = Math.max(G.stats.maxGas, G.gas);
+  G.stats.maxFlood = Math.max(G.stats.maxFlood, G.flood);
+  G.stats.maxNerve = Math.max(G.stats.maxNerve, G.nerve);
+
+  if (G.bigMsg.ttl > 0) G.bigMsg.ttl -= dt;
+
+  // критические события — аварийная разрядка шкалы с штрафом, смена не прерывается
+  for (const key of ['gas','flood','nerve']){
+    if (G[key] >= 100){
+      G.stats.floods += (key==='flood')?1:0;
+      if (key==='gas'){ showBigMsg('АВАРИЙНАЯ ОСТАНОВКА! Загазованность зашкалила!'); Sound.fail(); }
+      if (key==='flood'){ showBigMsg('ПОТОП В ПРИЁМНОМ ОТДЕЛЕНИИ!'); Sound.fail(); }
+      if (key==='nerve'){ showBigMsg('ИЛЬЯ НА ГРАНИ! Ещё чуть-чуть и уволится...'); Sound.fail(); }
+      G[key] = 55; // откат с большим штрафом, но смена продолжается
+    }
+  }
+
+  if (!G.ended && G.elapsed >= SHIFT_SECONDS) endShift();
+}
+
+function currentClockMinutes(){
+  const t = clamp(G.elapsed / SHIFT_SECONDS, 0, 1);
+  return Math.round(lerp(SHIFT_START_MIN, SHIFT_END_MIN, t));
+}
+function formatClock(min){
+  const h = Math.floor(min/60)%24, m = Math.floor(min%60);
+  return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0');
+}
+
+/* ===================== ОКОНЧАНИЕ СМЕНЫ ===================== */
+function rankFor(){
+  const s = G.stats;
+  const bad = G.stats.maxGas + G.stats.maxFlood + G.stats.maxNerve;
+  if (bad > 250) return { title:'«Чудом живой»', color:'#ff5252', text:'Машзал выжил чудом, а твои нервы — нет. Отпуск. Срочно.' };
+  if (bad > 180) return { title:'«Терпеливый киповец»', color:'#ffca28', text:'Бригада довела, но ты справился на зубах и чае.' };
+  if (s.hobbitFixes >= 4 && bad < 140) return { title:'«Святой механик Водоканала»', color:'#7CFC00', text:'Ни одна авария не ушла дальше писка. Легенда КИПиА!' };
+  return { title:'«Крепкий хозяйственник»', color:'#4fc3f7', text:'Смена прошла штатно. Игорь почти не подвёл.' };
+}
+
+function endShift(){
+  G.ended = true;
+  const r = rankFor();
+  document.getElementById('rank').textContent = r.title;
+  document.getElementById('rank').style.color = r.color;
+  const s = G.stats;
+  document.getElementById('summaryEnd').innerHTML =
+    '<div id="summary">'+
+    '🛠 Починок «Хоббита»: <b>'+s.hobbitFixes+'</b><br>'+
+    '🍾 Бутылок отобрано у Игоря: <b>'+s.bottlesTaken+'</b><br>'+
+    '☕ Чая выдано: <b>'+s.teaServed+'</b><br>'+
+    '📢 Окриков на Ваню: <b>'+s.scoldsVanya+'</b><br>'+
+    '🔧 Всего ремонтов: <b>'+s.repairsTotal+'</b><br>'+
+    '☣ Макс. загазованность: <b>'+Math.round(s.maxGas)+'%</b><br>'+
+    '💧 Макс. затопление: <b>'+Math.round(s.maxFlood)+'%</b><br>'+
+    '😤 Макс. нервы: <b>'+Math.round(s.maxNerve)+'%</b><br><br>'+
+    '<i>'+r.text+'</i></div>';
+  document.getElementById('endScreen').classList.remove('hidden');
+  Sound.win();
+}
+
+/* ===================== РЕНДЕР: КАРТА ===================== */
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+
+function drawRoundRect(c,x,y,w,h,r){
+  c.beginPath();
+  c.moveTo(x+r,y);
+  c.arcTo(x+w,y,x+w,y+h,r);
+  c.arcTo(x+w,y+h,x,y+h,r);
+  c.arcTo(x,y+h,x,y,r);
+  c.arcTo(x,y,x+w,y,r);
+  c.closePath();
+}
+
+function drawBackground(t){
+  ctx.fillStyle = '#3a4252';
+  ctx.fillRect(0,0,WORLD_W,WORLD_H);
+  // плитка пола
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+  ctx.lineWidth = 2;
+  for (let x=0;x<WORLD_W;x+=64){
+    ctx.beginPath(); ctx.moveTo(x,90); ctx.lineTo(x,WORLD_H); ctx.stroke();
+  }
+  for (let y=90;y<WORLD_H;y+=64){
+    ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(WORLD_W,y); ctx.stroke();
+  }
+  ctx.restore();
+  // верхняя стена
+  ctx.fillStyle = '#272c38';
+  ctx.fillRect(0,0,WORLD_W,96);
+  ctx.fillStyle = '#1d212a';
+  ctx.fillRect(0,92,WORLD_W,8);
+
+  // труба-трасса через зал (от манометра до датчика и шкафа)
+  ctx.save();
+  ctx.strokeStyle = '#8a97ab';
+  ctx.lineWidth = 16;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(420,470); ctx.lineTo(1000,470);
+  ctx.stroke();
+  ctx.strokeStyle = '#6b7689';
+  ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.moveTo(420,470); ctx.lineTo(1000,470); ctx.stroke();
+  ctx.restore();
+
+  // заначка Игоря (ящик в углу)
+  ctx.fillStyle = '#5a4632';
+  drawRoundRect(ctx, SPOT_STASH.x-26, SPOT_STASH.y-18, 52, 36, 5); ctx.fill();
+  ctx.strokeStyle = '#3a2d1e'; ctx.lineWidth=3; ctx.stroke();
+  ctx.fillStyle = '#eee'; ctx.font = '10px Arial'; ctx.textAlign='center';
+  ctx.fillText('заначка', SPOT_STASH.x, SPOT_STASH.y+30);
+
+  // "протирка стёкол" - полочка для Вани
+  ctx.fillStyle = '#394257';
+  drawRoundRect(ctx, SPOT_NAPKIN.x-40, SPOT_NAPKIN.y-16, 80, 30, 5); ctx.fill();
+  ctx.strokeStyle = '#1d212a'; ctx.lineWidth=2; ctx.stroke();
+  ctx.fillStyle = '#cfd6e4'; ctx.font = '10px Arial';
+  ctx.fillText('протирка стёкол', SPOT_NAPKIN.x, SPOT_NAPKIN.y+30);
+
+  // клумба с цветочками у КНС
+  ctx.fillStyle = '#3e5c3e';
+  ctx.beginPath(); ctx.ellipse(SPOT_FLOWERS.x, SPOT_FLOWERS.y, 42, 20, 0, 0, Math.PI*2); ctx.fill();
+  ctx.font = '16px Arial'; ctx.textAlign='center';
+  ctx.fillText('🌼 🌼 🌼', SPOT_FLOWERS.x, SPOT_FLOWERS.y+5);
+
+  // лужи
+  ctx.fillStyle = 'rgba(70,130,180,0.18)';
+  ctx.beginPath(); ctx.ellipse(1100,600,70,26,0,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(230,520,40,16,0,0,Math.PI*2); ctx.fill();
+}
+
+/* ===================== РЕНДЕР: СПИЧ-БАБЛ ===================== */
+function drawBubble(x,y,text){
+  ctx.save();
+  ctx.font = 'bold 13px "Comic Sans MS", Arial';
+  const pad = 8;
+  const w = ctx.measureText(text).width + pad*2;
+  const h = 24;
+  const bx = clamp(x - w/2, 6, WORLD_W-w-6);
+  const by = y - 20;
+  ctx.fillStyle = 'rgba(255,255,255,0.96)';
+  ctx.strokeStyle = '#1a1a1a'; ctx.lineWidth = 2;
+  drawRoundRect(ctx, bx, by-h, w, h, 8); ctx.fill(); ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(clamp(x-6,bx+8,bx+w-16), by);
+  ctx.lineTo(clamp(x+6,bx+8,bx+w-16), by);
+  ctx.lineTo(x, by+9);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#1a1a1a';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, bx+w/2, by-h/2+1);
+  ctx.restore();
+}
+
+function drawProgress(x,y,w,progress,color){
+  ctx.save();
+  ctx.fillStyle = 'rgba(0,0,0,0.5)';
+  drawRoundRect(ctx, x-w/2, y, w, 8, 4); ctx.fill();
+  ctx.fillStyle = color;
+  drawRoundRect(ctx, x-w/2+1, y+1, Math.max(0,(w-2)*progress), 6, 3); ctx.fill();
+  ctx.restore();
+}
+
+/* ===================== РЕНДЕР: ОБОРУДОВАНИЕ ===================== */
+function drawHobbit(e,t){
+  ctx.save();
+  ctx.translate(e.x, e.y);
+  const broken = e.status === 'broken';
+  const blink = broken && (Math.floor(t*6)%2===0);
+  ctx.fillStyle = '#555';
+  ctx.fillRect(-8,-50,16,20);
+  ctx.fillStyle = blink ? '#c0392b' : '#2e7d32';
+  drawRoundRect(ctx,-34,-34,68,52,10); ctx.fill();
+  ctx.strokeStyle = '#1a1a1a'; ctx.lineWidth=3; ctx.stroke();
+  ctx.fillStyle = blink ? '#ffebee' : '#d9ffd9';
+  drawRoundRect(ctx,-26,-26,52,24,4); ctx.fill();
+  ctx.fillStyle = blink ? '#c0392b' : '#1b5e20';
+  ctx.font = 'bold 10px monospace'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText(blink ? 'CH4!' : 'ХОББИТ', 0, -14);
+  ctx.beginPath(); ctx.arc(22,-28,6,0,Math.PI*2);
+  ctx.fillStyle = blink ? '#ff1744' : '#555';
+  ctx.fill();
+  if (blink){ ctx.save(); ctx.globalAlpha=0.5; ctx.beginPath(); ctx.arc(22,-28,12,0,Math.PI*2); ctx.fillStyle='#ff1744'; ctx.fill(); ctx.restore(); }
+  ctx.fillStyle = '#263238';
+  drawRoundRect(ctx,-14,4,28,10,3); ctx.fill();
+  ctx.restore();
+  ctx.fillStyle = '#fff'; ctx.font='11px Arial'; ctx.textAlign='center';
+  ctx.fillText('Хоббит', e.x, e.y+32);
+  if (broken) drawProgress(e.x, e.y+38, 60, e.progress, '#ff8a65');
+}
+
+function drawWell(e,t){
+  ctx.save();
+  ctx.translate(e.x,e.y);
+  ctx.fillStyle = '#20242c';
+  ctx.beginPath(); ctx.ellipse(0,0,54,32,0,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle = '#444'; ctx.lineWidth=4; ctx.stroke();
+  const broken = e.status === 'broken';
+  const level = broken ? 0.75 : 0.35;
+  ctx.fillStyle = broken ? 'rgba(120,110,40,0.85)' : 'rgba(60,110,150,0.75)';
+  ctx.beginPath(); ctx.ellipse(0,0,46*level+6,26*level+3,0,0,Math.PI*2); ctx.fill();
+  for (let i=0;i<2;i++){
+    const ang = t*0.6 + i*Math.PI;
+    const fx = Math.cos(ang)* (broken?6:18), fy = Math.sin(ang)*(broken?4:10);
+    ctx.fillStyle = '#4caf50';
+    ctx.beginPath(); ctx.ellipse(fx,fy,8,6,0,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#1b5e20';
+    ctx.beginPath(); ctx.arc(fx-4,fy-2,1.6,0,Math.PI*2); ctx.arc(fx+4,fy-2,1.6,0,Math.PI*2); ctx.fill();
+    if (broken){ ctx.strokeStyle='#8d6e63'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(fx-10,fy); ctx.lineTo(fx+10,fy); ctx.stroke(); }
+  }
+  ctx.restore();
+  ctx.fillStyle = '#fff'; ctx.font='11px Arial'; ctx.textAlign='center';
+  ctx.fillText('Приёмный колодец', e.x, e.y+42);
+  if (broken) drawProgress(e.x, e.y+48, 70, e.progress, '#4fc3f7');
+}
+
+function drawManometer(e,t){
+  ctx.save();
+  ctx.translate(e.x,e.y);
+  const broken = e.status==='broken';
+  ctx.strokeStyle='#8a97ab'; ctx.lineWidth=8; ctx.lineCap='round';
+  ctx.beginPath(); ctx.moveTo(0,20); ctx.lineTo(0,0); ctx.stroke();
+  ctx.beginPath(); ctx.arc(0,-14,28,0,Math.PI*2);
+  ctx.fillStyle = '#eceff1'; ctx.fill();
+  ctx.strokeStyle = broken?'#c0392b':'#263238'; ctx.lineWidth=4; ctx.stroke();
+  const angle = broken ? (-Math.PI/2 + Math.sin(t*9)*1.6) : (-Math.PI/2 + Math.sin(t*1.1)*0.35);
+  ctx.save(); ctx.translate(0,-14); ctx.rotate(angle);
+  ctx.strokeStyle = '#d32f2f'; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(0,4); ctx.lineTo(0,-22); ctx.stroke();
+  ctx.restore();
+  ctx.fillStyle='#263238'; ctx.beginPath(); ctx.arc(0,-14,3,0,Math.PI*2); ctx.fill();
+  ctx.restore();
+  ctx.fillStyle = '#fff'; ctx.font='11px Arial'; ctx.textAlign='center';
+  ctx.fillText('Манометр', e.x, e.y+24);
+  if (broken) drawProgress(e.x, e.y+30, 60, e.progress, '#ffab91');
+}
+
+function drawSensor(e,t){
+  ctx.save();
+  ctx.translate(e.x,e.y);
+  const broken = e.status==='broken';
+  ctx.strokeStyle='#8a97ab'; ctx.lineWidth=8; ctx.lineCap='round';
+  ctx.beginPath(); ctx.moveTo(0,20); ctx.lineTo(0,2); ctx.stroke();
+  ctx.fillStyle = '#37474f';
+  drawRoundRect(ctx,-18,-22,36,26,5); ctx.fill();
+  ctx.strokeStyle = broken?'#c0392b':'#1a1a1a'; ctx.lineWidth=3; ctx.stroke();
+  ctx.fillStyle = broken ? '#ff5252' : '#69f0ae';
+  ctx.font='bold 9px monospace'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  const val = broken ? (randi(0,2)===0?'ERR':'22.9') : '12.4';
+  ctx.fillText(val, 0, -9);
+  ctx.restore();
+  ctx.fillStyle = '#fff'; ctx.font='11px Arial'; ctx.textAlign='center';
+  ctx.fillText('Датчик 4-20мА', e.x, e.y+26);
+  if (broken) drawProgress(e.x, e.y+32, 70, e.progress, '#ff8a80');
+}
+
+function drawCabinet(e,t){
+  ctx.save();
+  ctx.translate(e.x,e.y);
+  const broken = e.status==='broken';
+  ctx.fillStyle = '#546e7a';
+  drawRoundRect(ctx,-32,-46,64,80,6); ctx.fill();
+  ctx.strokeStyle='#1a1a1a'; ctx.lineWidth=3; ctx.stroke();
+  ctx.strokeStyle='#37474f'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(0,-46); ctx.lineTo(0,34); ctx.stroke();
+  for (let i=0;i<3;i++){
+    ctx.beginPath(); ctx.arc(-18+i*18,-30,4,0,Math.PI*2);
+    ctx.fillStyle = broken ? (i===1?'#ff1744':'#444') : '#4caf50';
+    ctx.fill();
+  }
+  ctx.fillStyle = broken ? '#ff5252' : '#b0bec5';
+  ctx.font='bold 9px monospace'; ctx.textAlign='center';
+  ctx.fillText(broken?'NET FAIL':'ONLINE', 0, 0);
+  ctx.restore();
+  ctx.fillStyle = '#fff'; ctx.font='11px Arial'; ctx.textAlign='center';
+  ctx.fillText('Шкаф автоматики', e.x, e.y+42);
+  if (broken) drawProgress(e.x, e.y+48, 70, e.progress, '#90caf9');
+}
+
+function drawEquipment(t){
+  for (const e of equipment){
+    if (e.type==='hobbit') drawHobbit(e,t);
+    else if (e.type==='well') drawWell(e,t);
+    else if (e.type==='manometer') drawManometer(e,t);
+    else if (e.type==='sensor') drawSensor(e,t);
+    else if (e.type==='cabinet') drawCabinet(e,t);
+    if (e.bubble) drawBubble(e.x, e.y-50, e.bubble.text);
+  }
+}
+
+/* ===================== РЕНДЕР: ПЕРСОНАЖИ ===================== */
+function legOffset(animT, moving, speedMul){
+  if (!moving) return 0;
+  return Math.sin(animT * 10 * (speedMul||1)) * 7;
+}
+
+function drawPlayer(p,t){
+  ctx.save();
+  ctx.translate(p.x, p.y);
+  ctx.scale(p.dir, 1);
+  const legSwing = legOffset(p.animT, p.moving);
+  // тень
+  ctx.fillStyle = 'rgba(0,0,0,0.35)';
+  ctx.beginPath(); ctx.ellipse(0,22,16,5,0,0,Math.PI*2); ctx.fill();
+  // баллон ПГС за спиной
+  ctx.fillStyle = '#607d8b';
+  drawRoundRect(ctx,-16,-18,8,26,3); ctx.fill();
+  ctx.strokeStyle='#1a1a1a'; ctx.lineWidth=1.5; ctx.stroke();
+  // ноги
+  ctx.strokeStyle = '#2e3b4e'; ctx.lineWidth = 7; ctx.lineCap='round';
+  ctx.beginPath(); ctx.moveTo(-5,10); ctx.lineTo(-5+legSwing*0.3,22); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(5,10); ctx.lineTo(5-legSwing*0.3,22); ctx.stroke();
+  // тело (роба цвета хаки с отражающими полосами)
+  ctx.fillStyle = '#546e3a';
+  drawRoundRect(ctx,-13,-10,26,24,8); ctx.fill();
+  ctx.strokeStyle = '#1a1a1a'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.fillStyle = '#ffd54f';
+  ctx.fillRect(-13,-2,26,4);
+  // руки
+  const armSwing = legOffset(p.animT, p.moving) * -0.5;
+  ctx.strokeStyle = '#546e3a'; ctx.lineWidth = 6; ctx.lineCap='round';
+  ctx.beginPath(); ctx.moveTo(-12,-4); ctx.lineTo(-18,8+armSwing*0.4); ctx.stroke();
+  // рука с мультиметром
+  ctx.beginPath(); ctx.moveTo(12,-4); ctx.lineTo(20,6-armSwing*0.4); ctx.stroke();
+  ctx.fillStyle = '#263238';
+  drawRoundRect(ctx,16,2-armSwing*0.4,10,14,2); ctx.fill();
+  ctx.fillStyle = '#4caf50'; ctx.fillRect(18,4-armSwing*0.4,6,4);
+  // голова
+  ctx.fillStyle = '#ffccab';
+  ctx.beginPath(); ctx.arc(0,-20,11,0,Math.PI*2); ctx.fill();
+  // каска белая
+  ctx.fillStyle = '#fff';
+  ctx.beginPath(); ctx.arc(0,-24,12,Math.PI,0); ctx.fill();
+  ctx.fillRect(-12,-24,24,4);
+  ctx.strokeStyle='#bbb'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(0,-36); ctx.lineTo(0,-24); ctx.stroke();
+  // лицо
+  ctx.fillStyle = '#1a1a1a';
+  ctx.beginPath(); ctx.arc(4,-20,1.6,0,Math.PI*2); ctx.fill();
+  if (p.repairing){
+    ctx.strokeStyle='#1a1a1a'; ctx.lineWidth=1.4;
+    ctx.beginPath(); ctx.moveTo(1,-14); ctx.lineTo(7,-14); ctx.stroke(); // сосредоточенный рот
+  } else {
+    ctx.beginPath(); ctx.arc(4,-15,2,0,Math.PI,false); ctx.stroke();
+  }
+  ctx.restore();
+
+  // имя
+  ctx.fillStyle = '#fff'; ctx.font='bold 11px Arial'; ctx.textAlign='center';
+  ctx.fillText('Илья', p.x, p.y+34);
+
+  // индикатор ремонта
+  if (p.repairTarget){
+    ctx.fillStyle = p.repairing ? '#ffeb3b' : 'rgba(255,255,255,0.7)';
+    ctx.font='bold 16px Arial';
+    ctx.fillText(p.repairing ? '🔧' : '␣', p.x, p.y-46);
+  }
+  if (p.bubble) drawBubble(p.x, p.y-40, p.bubble.text);
+}
+
+function drawVanya(v,t){
+  ctx.save();
+  ctx.translate(v.x, v.y);
+  ctx.scale(v.dir,1);
+  const moving = v.state==='wander' || v.state==='approach' || v.state==='working' || v.state==='flowers';
+  const legSwing = legOffset(v.animT, moving, 1.5);
+  ctx.fillStyle='rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(0,20,13,4,0,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle = '#1b3a6b'; ctx.lineWidth=6; ctx.lineCap='round';
+  ctx.beginPath(); ctx.moveTo(-4,8); ctx.lineTo(-4+legSwing*0.4,20); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(4,8); ctx.lineTo(4-legSwing*0.4,20); ctx.stroke();
+  ctx.fillStyle = '#2d5ba3';
+  drawRoundRect(ctx,-11,-8,22,20,7); ctx.fill();
+  ctx.strokeStyle='#1a1a1a'; ctx.lineWidth=2; ctx.stroke();
+  const armSwing = legSwing * -0.6;
+  ctx.strokeStyle='#2d5ba3'; ctx.lineWidth=5; ctx.lineCap='round';
+  ctx.beginPath(); ctx.moveTo(-10,-3); ctx.lineTo(-15,6+armSwing*0.4); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(10,-3); ctx.lineTo(15,6-armSwing*0.4); ctx.stroke();
+  if (v.state==='sabotage' || v.state==='working'){
+    ctx.strokeStyle='#ffca28'; ctx.lineWidth=3;
+    ctx.beginPath(); ctx.moveTo(15,6); ctx.lineTo(22, 6+Math.sin(t*14)*3); ctx.stroke();
+  }
+  ctx.fillStyle = '#ffd9b3';
+  ctx.beginPath(); ctx.arc(0,-16,9,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#4a2f18';
+  ctx.beginPath(); ctx.arc(0,-21,8,Math.PI,0); ctx.fill();
+  ctx.fillStyle='#1a1a1a';
+  ctx.beginPath(); ctx.arc(3,-16,1.3,0,Math.PI*2); ctx.fill();
+  if (v.state==='with_crow'){
+    ctx.fillStyle='#fff'; ctx.font='bold 14px Arial'; ctx.textAlign='center';
+    ctx.save(); ctx.scale(v.dir,1); ctx.fillText('?', 0*v.dir, -34); ctx.restore();
+  }
+  if (v.state==='flowers'){
+    ctx.fillStyle='#ffeb3b'; ctx.font='14px Arial'; ctx.textAlign='center';
+    ctx.save(); ctx.scale(v.dir,1); ctx.fillText('🌼', 0*v.dir, -30); ctx.restore();
+  }
+  ctx.restore();
+  ctx.fillStyle = '#fff'; ctx.font='bold 11px Arial'; ctx.textAlign='center';
+  const label = v.state==='working' ? 'Ваня (работает!)' : 'Ваня';
+  ctx.fillText(label, v.x, v.y+32);
+  if (v.bubble) drawBubble(v.x, v.y-34, v.bubble.text);
+}
+
+function drawCrow(c,t){
+  if (!c.active) return;
+  ctx.save();
+  ctx.translate(c.x, c.y);
+  const wing = Math.sin(t*16)*6;
+  ctx.fillStyle = '#263238';
+  ctx.beginPath(); ctx.ellipse(0,0,8,5,0,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(-6,-2); ctx.lineTo(-14,-2-wing); ctx.lineTo(-6,2); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(6,-2); ctx.lineTo(14,-2-wing); ctx.lineTo(6,2); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#ffb300';
+  ctx.beginPath(); ctx.moveTo(8,0); ctx.lineTo(13,1); ctx.lineTo(8,2); ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+
+function drawIgor(ig,t){
+  const asleep = ig.state === 'asleep';
+  ctx.save();
+  ctx.translate(ig.x, ig.y);
+  if (asleep) ctx.rotate(Math.PI/2*ig.dir*-0.02); // лёгкий наклон лежащего
+  ctx.scale(ig.dir,1);
+  const moving = ['wander','to_stash','drunk_walk','breathing'].includes(ig.state);
+  const legSwing = legOffset(ig.animT, moving, ig.state==='drunk_walk'?0.8:1);
+  ctx.fillStyle='rgba(0,0,0,0.35)';
+  if (asleep) { ctx.beginPath(); ctx.ellipse(0,20,22,6,0,0,Math.PI*2); ctx.fill(); }
+  else { ctx.beginPath(); ctx.ellipse(0,22,14,4,0,0,Math.PI*2); ctx.fill(); }
+
+  if (asleep){
+    // лежащий Игорь
+    ctx.fillStyle = '#5d6d7e';
+    drawRoundRect(ctx,-24,10,48,16,8); ctx.fill();
+    ctx.strokeStyle='#1a1a1a'; ctx.lineWidth=2; ctx.stroke();
+    ctx.fillStyle = '#ffccab';
+    ctx.beginPath(); ctx.arc(-26,18,9,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#d32f2f';
+    ctx.beginPath(); ctx.arc(-30,20,2.4,0,Math.PI*2); ctx.fill();
+    // zZz
+    ctx.fillStyle='#cfd6e4'; ctx.font='bold 13px Arial'; ctx.textAlign='center';
+    ctx.save(); ctx.scale(ig.dir,1);
+    ctx.fillText('z z Z', -30*ig.dir, 2);
+    ctx.restore();
+    ctx.restore();
+    ctx.fillStyle = '#fff'; ctx.font='bold 11px Arial'; ctx.textAlign='center';
+    ctx.fillText('Игорь (спит)', ig.x, ig.y+34);
+    if (ig.bubble) drawBubble(ig.x, ig.y-14, ig.bubble.text);
+    return;
+  }
+
+  // ноги
+  ctx.strokeStyle = '#4e4436'; ctx.lineWidth=7; ctx.lineCap='round';
+  ctx.beginPath(); ctx.moveTo(-5,10); ctx.lineTo(-5+legSwing*0.3,22); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(5,10); ctx.lineTo(5-legSwing*0.3,22); ctx.stroke();
+  // тело - старая роба
+  ctx.fillStyle = '#6d7a56';
+  drawRoundRect(ctx,-13,-8,26,22,7); ctx.fill();
+  ctx.strokeStyle='#1a1a1a'; ctx.lineWidth=2; ctx.stroke();
+  // руки
+  const armSwing = legSwing * -0.5;
+  ctx.strokeStyle = '#6d7a56'; ctx.lineWidth=6; ctx.lineCap='round';
+  ctx.beginPath(); ctx.moveTo(-12,-2); ctx.lineTo(-18,8+armSwing*0.4); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(12,-2); ctx.lineTo(18,8-armSwing*0.4); ctx.stroke();
+  // бутылка в руке
+  if (ig.hasBottle && (ig.state==='drunk_walk'||ig.state==='breathing'||ig.state==='to_stash'||ig.drunk>0.2)){
+    ctx.fillStyle = '#2e7d32';
+    drawRoundRect(ctx,14,2-armSwing*0.4,6,12,2); ctx.fill();
+    ctx.fillStyle='#1b5e20'; ctx.fillRect(15.5,0-armSwing*0.4,3,4);
+  }
+  // голова, сутулая
+  ctx.fillStyle = '#ffccab';
+  ctx.beginPath(); ctx.arc(0,-16,10,0,Math.PI*2); ctx.fill();
+  // седые волосы/лысина
+  ctx.fillStyle = '#cfd1d4';
+  ctx.beginPath(); ctx.arc(0,-22,9,Math.PI*0.9,Math.PI*2.1); ctx.fill();
+  // красный нос
+  ctx.fillStyle = '#e53935';
+  ctx.beginPath(); ctx.arc(4,-13,2.6,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#1a1a1a';
+  ctx.beginPath(); ctx.arc(4,-18,1.3,0,Math.PI*2); ctx.fill();
+  ctx.restore();
+
+  ctx.fillStyle = '#fff'; ctx.font='bold 11px Arial'; ctx.textAlign='center';
+  ctx.fillText(ig.state==='oldschool' ? 'Игорь (Старая школа!)' : 'Игорь', ig.x, ig.y+32);
+  if (ig.state==='oldschool'){
+    ctx.fillStyle='#7CFC00'; ctx.font='bold 16px Arial';
+    ctx.fillText('⚡', ig.x, ig.y-38);
+  }
+  if (ig.bubble) drawBubble(ig.x, ig.y-34, ig.bubble.text);
+}
+
+function drawCharacters(t){
+  // сортировка по Y для псевдо-глубины
+  const list = [player, vanya, igor].slice().sort((a,b)=>a.y-b.y);
+  for (const ent of list){
+    if (ent === player) drawPlayer(player,t);
+    else if (ent === vanya) drawVanya(vanya,t);
+    else if (ent === igor) drawIgor(igor,t);
+  }
+}
+
+/* ===================== HUD ===================== */
+const clockEl = document.getElementById('clock');
+const gasBar = document.getElementById('gasBar');
+const floodBar = document.getElementById('floodBar');
+const nerveBar = document.getElementById('nerveBar');
+const bigmsgEl = document.getElementById('bigmsg');
+
+function updateHUD(){
+  clockEl.textContent = formatClock(currentClockMinutes());
+  gasBar.style.width = G.gas+'%';
+  floodBar.style.width = G.flood+'%';
+  nerveBar.style.width = G.nerve+'%';
+  if (G.bigMsg.ttl > 0){
+    bigmsgEl.textContent = G.bigMsg.text;
+    bigmsgEl.classList.add('show');
+  } else {
+    bigmsgEl.classList.remove('show');
+  }
+}
+
+/* ===================== ИГРОВОЙ ЦИКЛ ===================== */
+let lastTs = null;
+function frame(ts){
+  if (lastTs == null) lastTs = ts;
+  let dt = (ts - lastTs) / 1000;
+  lastTs = ts;
+  dt = Math.min(dt, 0.05); // защита от скачков
+
+  if (G.started && !G.ended){
+    updatePlayer(dt);
+    updateVanya(dt);
+    updateCrow(dt);
+    updateIgor(dt);
+    updateEquipment(dt);
+    updateGlobal(dt);
+  }
+
+  const t = performance.now()/1000;
+  drawBackground(t);
+  drawEquipment(t);
+  drawCharacters(t);
+  drawCrow(crow, t);
+  updateHUD();
+
+  requestAnimationFrame(frame);
+}
+
+/* ===================== СТАРТ / РЕСТАРТ ===================== */
+function resetGame(){
+  G.started = true; G.ended = false; G.elapsed = 0;
+  G.gas = 8; G.flood = 6; G.nerve = 5;
+  G.stats = { hobbitFixes:0, bottlesTaken:0, scoldsVanya:0, teaServed:0, floods:0, maxGas:8, maxFlood:6, maxNerve:5, repairsTotal:0 };
+  G.bigMsg = { text:'', ttl:0 };
+
+  for (const e of equipment){ e.status='ok'; e.progress=0; e.nextBreak=rand(6,13); e.bubble=null; }
+
+  player.x=420; player.y=360; player.dir=1; player.repairing=false; player.repairTarget=null; player.bubble=null;
+  vanya.x=650; vanya.y=260; vanya.state='wander'; vanya.stateT=rand(2,4); vanya.target=null; vanya.bubble=null; vanya.sloganT=rand(2,4);
+  igor.x=300; igor.y=560; igor.state='wander'; igor.stateT=rand(4,7); igor.hasBottle=true; igor.drunk=0; igor.target=null; igor.bubble=null;
+  crow.active=false; crow.fleeing=false;
+
+  document.getElementById('endScreen').classList.add('hidden');
+  document.getElementById('startScreen').classList.add('hidden');
+}
+
+document.getElementById('startBtn').addEventListener('click', ()=>{
+  Sound.click();
+  resetGame();
+});
+document.getElementById('restartBtn').addEventListener('click', ()=>{
+  Sound.click();
+  resetGame();
+});
+
+initTouchControls();
+requestAnimationFrame(frame);
+
+</script>
+</body>
+</html>
